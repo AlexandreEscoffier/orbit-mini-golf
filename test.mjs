@@ -1,0 +1,16 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import worker from './dist/server/index.js';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_golf.sql','utf8'));
+db.exec(readFileSync('drizzle/0001_golf18.sql','utf8'));
+const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...a){return {first:()=>stmt.get(...a),run:()=>stmt.run(...a)}},all:()=>({results:stmt.all()})}}};
+let round=JSON.parse(execFileSync(process.execPath,['solve.cjs'],{encoding:'utf8'}));
+const send=(name,round)=>worker.fetch(new Request('https://game.test/scores',name?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,round})}:{}),{DB});
+assert.equal((await send('Alice',round.slice(1))).status,400);
+assert.equal((await send('Bob',Array(18).fill([[0,1]]))).status,400);
+assert.equal((await send('<img>',round)).status,400);
+console.time('replay');assert.equal((await send('Zoé',round)).status,200);console.timeEnd('replay');
+assert.equal((await send('ZOÉ',round)).status,200);
+let rows=await (await send()).json();assert.equal(rows.length,1);assert.equal(rows[0].total,round.flat().length);assert.equal(rows[0].holes.length,18);assert.equal((await send('Old',round.slice(0,9))).status,400);let collisions=structuredClone(round);collisions[9][0][2]=600;let rejected=false;for(let t=0;t<810;t+=45){collisions[9][0][2]=t;if((await send('Timing',collisions)).status===400){rejected=true;break}}assert.ok(rejected);console.log(rows);
