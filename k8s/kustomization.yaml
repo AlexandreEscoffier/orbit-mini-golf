@@ -3,5 +3,5 @@ kind: Kustomization
 resources: [golf.yaml]
 images:
   - name: orbit-mini-golf
-    newName: registry.digitalocean.com/REGISTRE/orbit-mini-golf
+    newName: registry.digitalocean.com/orbit-golf/orbit-mini-golf
     newTag: v1

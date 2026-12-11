@@ -124,3 +124,8 @@ branches.
 Cluster 2 nœuds ~24 €/mois + Load Balancer ~12 €/mois + volume 10 Gio ~1 €/mois.
 Supprimer après la soutenance : `doctl kubernetes cluster delete orbit` (détruit
 aussi le Load Balancer, **pas** le volume ni le registry).
+
+## Résumé du travail réalisé
+- Cluster DOKS `projet-orbit-golf` (`lon1`, v1.37.2-do.1, 1 nœud) et registry DOCR `registry.digitalocean.com/orbit-golf` créés ; image `orbit-mini-golf:v1` (63,6 Mo) poussée, pull secret synchronisé automatiquement par DigitalOcean.
+- Application déployée par `kubectl -n orbit-golf apply -k k8s` : pods `orbit` et `orbit-db-0` en `Running`, PVC `data-orbit-db-0` en `Bound` sur 10 Gio `do-block-storage`, exposée sur `http://157.245.28.200` où `GET /scores` répond `200`.
+- Frontière managé/client vérifiée sur le terrain : `kubectl get nodes` ne montre aucun nœud `control-plane`, et le quota fournisseur a refusé le `Service type: LoadBalancer` via le webhook du cloud-controller-manager (`429`, limite de 5) — Kubernetes acceptait la déclaration, DigitalOcean l'a rejetée.
