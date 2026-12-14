@@ -50,6 +50,7 @@ spec:
   template:
     metadata:
       labels: {app: orbit}
+      annotations: {k8s.grafana.com/scrape: "true", k8s.grafana.com/metrics.portNumber: "8080"}
     spec:
       containers:
         - name: app

@@ -1,0 +1,18 @@
+cluster:
+  name: projet-orbit-golf
+clusterMetrics:
+  enabled: true
+hostMetrics:
+  enabled: true
+  linuxHosts:
+    enabled: true
+annotationAutodiscovery:
+  enabled: true
+collectors:
+  alloy-metrics:
+    presets: [small, statefulset]
+telemetryServices:
+  kube-state-metrics:
+    deploy: true
+  node-exporter:
+    deploy: true

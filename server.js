@@ -19,8 +19,15 @@ for (const file of ["index.html", "course.js", "game.js"]) {
     await readFile(new URL("./public/" + file, import.meta.url)),
   );
 }
+const hits = new Map();
 const server = http.createServer(async (req, res) => {
   const path = req.url.split("?")[0];
+  res.on("finish", () => {
+    const known = ["/", "/scores", "/ready", "/metrics"];
+    const route = known.includes(path) || assets.has(path) ? path : "other";
+    const key = `route="${route}",method="${req.method}",status="${res.statusCode}"`;
+    hits.set(key, (hits.get(key) ?? 0) + 1);
+  });
   const json = (status, data) => {
     res.writeHead(status, {
       "Content-Type": "application/json",
@@ -29,6 +36,18 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   };
   try {
+    if (path === "/metrics") {
+      const lines = [
+        "# HELP orbit_http_requests_total Nombre de requetes HTTP",
+        "# TYPE orbit_http_requests_total counter",
+        ...[...hits].map(([labels, n]) => `orbit_http_requests_total{${labels}} ${n}`),
+        "# HELP orbit_uptime_seconds Duree de fonctionnement du serveur",
+        "# TYPE orbit_uptime_seconds gauge",
+        `orbit_uptime_seconds ${process.uptime()}`,
+      ];
+      res.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" });
+      return res.end(lines.join("\n") + "\n");
+    }
     if (path === "/ready") {
       await pool.query("SELECT 1");
       return json(200, { ready: true });
